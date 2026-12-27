@@ -14,27 +14,20 @@ const connectDb = async () => {
             return await cachedConnectionPromise;
         }
 
-        let mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
+        let mongoUri = (process.env.MONGO_URI || process.env.MONGODB_URI || "").trim();
 
         if (!mongoUri) {
             throw new Error("Database URI string is missing from environment variables.");
         }
 
-        // 🟢 THE FIX: Check karo ki string ke end me pehle se database name h ya nahi
-        // Agar URI ke end me fullstack likha h, toh alag se name append mat karo!
-        let finalConnectionUri = mongoUri;
-        
-        if (!mongoUri.includes(`/${db_name}`)) {
-            // Agar string ke end me slash nahi h, toh use clean connect karo
-            finalConnectionUri = mongoUri.endsWith("/") 
-                ? `${mongoUri}${db_name}` 
-                : `${mongoUri}/${db_name}`;
-        }
-
         console.log(`📡 Initializing secure connection instance...`);
 
-        cachedConnectionPromise = mongoose.connect(finalConnectionUri, {
-            bufferCommands: false, 
+        // Pass dbName via options instead of appending to the URI string,
+        // which can corrupt query parameters (e.g. authSource=admin/fullstack)
+        cachedConnectionPromise = mongoose.connect(mongoUri, {
+            dbName: db_name,
+            bufferCommands: false,
+            serverSelectionTimeoutMS: 10000,
         });
 
         const connectionInstance = await cachedConnectionPromise;

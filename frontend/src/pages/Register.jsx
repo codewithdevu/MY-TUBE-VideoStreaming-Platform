@@ -70,7 +70,7 @@ const Register = () => {
             } else {
                 const serverErrorMessage = typeof error.response?.data === 'string' && error.response.data.includes('<!DOCTYPE html>')
                     ? "Server rejected payload fields validation. Please make sure Multer routing tags match."
-                    : error.response?.data?.message;
+                    : [error.response?.data?.message, error.response?.data?.details].filter(Boolean).join(": ");
 
                 setUiError(serverErrorMessage || "Registration dropped! Please verify structural fields and try again.");
             }
